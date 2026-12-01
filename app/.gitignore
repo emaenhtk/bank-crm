@@ -1,0 +1,36 @@
+# Виртуальное окружение
+venv/
+env/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# База данных
+instance/
+*.db
+*.sqlite3
+
+# Загруженные файлы
+app/static/uploads/*
+!app/static/uploads/.gitkeep
+
+# Переменные окружения
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# ОС
+.DS_Store
+Thumbs.db
+
+# Сборка
+dist/
+build/
+*.spec
+*.exe
