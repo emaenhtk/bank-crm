@@ -9,16 +9,11 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 
-# База данных
-instance/
-*.db
-*.sqlite3
-
 # Загруженные файлы
 app/static/uploads/*
 !app/static/uploads/.gitkeep
 
-# Переменные окружения
+# Переменные окружения (СЕКРЕТЫ)
 .env
 
 # IDE
