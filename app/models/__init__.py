@@ -17,3 +17,32 @@ class User(UserMixin, db.Model):
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+
+class Project(db.Model):
+    __tablename__ = 'projects'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(255))
+    manager_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    
+    manager = db.relationship('User', backref='managed_projects')
+
+class Task(db.Model):
+    __tablename__ = 'tasks'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(255), nullable=False)
+    status = db.Column(db.String(50), default='todo')
+    assignee_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    project_id = db.Column(db.Integer, db.ForeignKey('projects.id'))
+    
+    assignee = db.relationship('User', backref='tasks')
+    project = db.relationship('Project', backref='tasks')
+
+class Comment(db.Model):
+    __tablename__ = 'comments'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    text = db.Column(db.Text)
+    task_id = db.Column(db.Integer, db.ForeignKey('tasks.id'))
+    author_id = db.Column(db.Integer, db.ForeignKey('users.id'))

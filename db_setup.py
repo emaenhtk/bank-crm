@@ -33,6 +33,7 @@ class Task(Base):
     __tablename__ = 'tasks'
     id = Column(Integer, primary_key=True)
     title = Column(String(255))
+    status = Column(String(50), default='todo') 
     project_id = Column(Integer, ForeignKey('projects.id'))
     assignee_id = Column(Integer, ForeignKey('users.id'))
 
@@ -76,12 +77,14 @@ if not session.query(User).first():
     session.add_all([project1, project2])
     session.commit()
 
-    task1 = Task(title="Спроектировать базу данных", project_id=project1.id, assignee_id=dev1.id)
-    task2 = Task(title="Написать тесты для API", project_id=project1.id, assignee_id=dev2.id)
-    task3 = Task(title="Разработать дизайн личного кабинета", project_id=project1.id, assignee_id=dev3.id)
-    task4 = Task(title="Сверстать главный экран", project_id=project2.id, assignee_id=dev3.id)
-    task5 = Task(title="Настроить авторизацию по номеру", project_id=project2.id, assignee_id=dev1.id)
+    task1 = Task(title="Спроектировать базу данных", status="todo", project_id=project1.id, assignee_id=dev1.id)
+    task2 = Task(title="Написать тесты для API", status="in-progress", project_id=project1.id, assignee_id=dev2.id)
+    task3 = Task(title="Разработать дизайн личного кабинета", status="done", project_id=project1.id, assignee_id=dev3.id)
+    task4 = Task(title="Сверстать главный экран", status="todo", project_id=project2.id, assignee_id=dev3.id)
+    task5 = Task(title="Настроить авторизацию по номеру", status="in-progress", project_id=project2.id, assignee_id=dev1.id)
+
     session.add_all([task1, task2, task3, task4, task5])
+
     session.commit()
 
     comment1 = Comment(id=1, text="Макет готов, можно приступать к верстке.", task_id=task1.id, author_id=dev1.id)

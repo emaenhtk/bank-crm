@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for
 from flask_login import login_user, logout_user, login_required, current_user
 from app import db
-from app.models import User
+from app.models import User, Task
 from app.services.auth import role_required
 
 main_bp = Blueprint("main", __name__)
@@ -88,26 +88,29 @@ def admin_data():
 
 # --- API для Задач (Канбан) ---
 
+
 @main_bp.route("/api/tasks", methods=["GET"])
 @login_required
 def get_tasks():
-    # Пока возвращаем тестовые задачи (в реальном проекте тут будет запрос к БД)
-    tasks = [
-        {"id": 1, "title": "Спроектировать базу данных", "status": "todo"},
-        {"id": 2, "title": "Написать тесты для API", "status": "in-progress"},
-        {"id": 3, "title": "Разработать дизайн личного кабинета", "status": "done"}
-    ]
-    return jsonify(tasks)
+    # Берем все задачи из базы данных
+    tasks = Task.query.all()
+    # Превращаем их в формат JSON
+    result = [{"id": t.id, "title": t.title, "status": t.status} for t in tasks]
+    return jsonify(result)
 
 @main_bp.route("/api/tasks/<int:task_id>", methods=["PUT"])
 @login_required
 def update_task_status(task_id):
     data = request.get_json()
     new_status = data.get('status')
-    # Тут в реальном проекте мы бы обновляли задачу в БД:
-    # task = Task.query.get(task_id)
-    # task.status = new_status
-    # db.session.commit()
     
-    # Пока просто возвращаем успех
+    # Ищем задачу в базе по ID
+    task = Task.query.get(task_id)
+    if not task:
+        return jsonify({"error": "Задача не найдена"}), 404
+
+    # Обновляем статус и сохраняем
+    task.status = new_status
+    db.session.commit()
+    
     return jsonify({"message": f"Статус задачи {task_id} изменен на {new_status}"}), 200
