@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход - Bank CRM</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-body">
+    <div class="login-container">
+        <h1 class="login-title">ВХОД</h1>
+        <form id="loginForm" class="login-form">
+            <input type="text" id="username" placeholder="Введите почту или логин" required>
+            <input type="password" id="password" placeholder="Введите пароль" required>
+            <button type="submit" class="btn-primary">ВОЙТИ</button>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault(); // Останавливаем перезагрузку страницы
+            
+            const email = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                // Отправляем запрос на сервер
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: email, password: password })
+                });
+
+                if (response.ok) {
+                    // Если сервер ответил "200 OK" — перекидываем на доску
+                    window.location.href = '/dashboard';
+                } else {
+                    // Если ошибка — показываем сообщение
+                    alert('Неверный логин или пароль!');
+                }
+            } catch (error) {
+                console.error("Ошибка сети:", error);
+                alert('Сервер не отвечает. Проверьте, запущен ли run.py');
+            }
+        });
+    </script>
+</body>
+</html>

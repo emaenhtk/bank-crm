@@ -1,32 +1,139 @@
-* { box-sizing: border-box; margin: 0; padding: 0; }
+/* --- Базовые настройки --- */
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', 'Segoe UI', sans-serif; }
+body { background-color: #f4f5f7; color: #333; min-height: 100vh; }
 
-body {
-    font-family: 'Segoe UI', Arial, sans-serif;
-    background: #f4f6fb;
-    color: #1e2a3a;
-    min-height: 100vh;
+/* Цветовая палитра */
+:root {
+    --primary-purple: #b878d1;
+    --primary-purple-hover: #9f5cb8;
+    --card-bg: #ffffff;
+    --text-main: #2d3748;
+    --text-muted: #718096;
 }
 
-.hero {
-    background: linear-gradient(135deg, #0b3d91, #1e6fd9);
-    color: #fff;
-    padding: 48px 24px;
-    text-align: center;
+/* --- Шапка --- */
+.header {
+    background-color: var(--primary-purple);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 40px;
+    height: 70px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+.header-logo { font-weight: 700; font-size: 20px; }
+.header-nav { display: flex; gap: 30px; }
+.nav-link { color: white; text-decoration: none; font-weight: 500; opacity: 0.8; transition: 0.2s; }
+.nav-link:hover { opacity: 1; }
+.header-user { display: flex; align-items: center; gap: 15px; font-size: 14px; }
+.btn-logout { color: white; text-decoration: none; border: 1px solid rgba(255,255,255,0.4); padding: 6px 12px; border-radius: 6px; transition: 0.2s; }
+.btn-logout:hover { background: rgba(255,255,255,0.1); }
+
+/* --- Основной контент --- */
+.main-content { padding: 40px; max-width: 1400px; margin: 0 auto; }
+.page-title { font-size: 28px; margin-bottom: 20px; color: var(--text-main); }
+
+/* --- Экран входа --- */
+.login-body { display: flex; justify-content: center; align-items: center; background-color: #f4f5f7; }
+.login-container { background: white; padding: 50px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); width: 100%; max-width: 400px; text-align: center; }
+.login-title { font-size: 24px; margin-bottom: 30px; font-weight: 400; letter-spacing: 2px; }
+.login-form { display: flex; flex-direction: column; gap: 20px; }
+.login-form input { padding: 15px 20px; border: none; background: #e9ecef; border-radius: 8px; font-size: 16px; outline: none; }
+.btn-primary { background-color: var(--primary-purple); color: white; border: none; padding: 15px; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: 600; letter-spacing: 1px; }
+.btn-primary:hover { background-color: var(--primary-purple-hover); }
+
+/* --- Канбан-доска --- */
+.kanban-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; align-items: start; margin-top: 20px; }
+.kanban-column { background: #eef0f3; padding: 20px; border-radius: 12px; min-height: 400px; }
+.column-title { font-size: 16px; font-weight: 600; color: var(--text-muted); margin-bottom: 20px; text-transform: uppercase; }
+.task-list { display: flex; flex-direction: column; gap: 15px; }
+/* Стили для карточек при Drag-and-Drop */
+.task-card {
+    cursor: grab; /* Курсор "рука" при наведении */
+    transition: all 0.2s ease;
 }
 
-.hero h1 { font-size: 2.4rem; margin-bottom: 8px; }
-.hero p { opacity: 0.9; }
+.task-card:active {
+    cursor: grabbing; /* Курсор "сжатая рука", когда тащишь */
+}
 
-main { max-width: 720px; margin: 40px auto; padding: 0 16px; }
+/* Этот класс будет добавляться через JS, когда карточку тащат */
+.task-card.dragging {
+    opacity: 0.4; /* Карточка становится полупрозрачной */
+    transform: scale(0.98); /* Чуть-чуть уменьшается */
+    box-shadow: 0 10px 20px rgba(0,0,0,0.2); /* Усиленная тень */
+}
 
-.card {
-    background: #fff;
+/* Стиль для колонки, над которой сейчас находится курсор */
+.kanban-column.drag-over {
+    background-color: #e2e8f0; /* Подсветка колонки */
+    border: 2px dashed #b878d1; /* Фиолетовая пунктирная рамка */
+}
+.task-card:hover { box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+
+/* --- Панель кнопок --- */
+.action-panel { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+.btn-create-project { background-color: #4ade80; color: white; border: none; padding: 10px 20px; border-radius: 20px; font-weight: 600; cursor: pointer; }
+.btn-create-task { background-color: #4ade80; color: white; border: none; padding: 10px 20px; border-radius: 20px; font-weight: 600; cursor: pointer; }
+.btn-danger { background-color: #ef4444; color: white; border: none; padding: 10px 20px; border-radius: 20px; font-weight: 600; cursor: pointer; }
+.filter-panel { display: flex; align-items: center; gap: 15px; margin-bottom: 30px; background: #e9ecef; padding: 10px 20px; border-radius: 8px; width: fit-content; }
+.filter-panel select { padding: 8px 15px; border-radius: 6px; border: 1px solid #ccc; background: white; font-family: inherit; }
+
+/* --- Таблицы --- */
+.tasks-table-container, .admin-card { margin-top: 40px; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+.admin-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+.admin-table th, .admin-table td { padding: 15px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+.admin-table th { font-weight: 600; color: #718096; font-size: 14px; text-transform: uppercase; }
+.badge { padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.badge-admin { background: #fee2e2; color: #991b1b; }
+.badge-worker { background: #d1fae5; color: #065f46; }
+
+/* --- Модальные окна --- */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+.modal-content {
+    background: white;
+    padding: 40px;
     border-radius: 12px;
-    padding: 32px;
-    box-shadow: 0 6px 24px rgba(11, 61, 145, 0.08);
+    width: 100%;
+    max-width: 500px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.2);
 }
+.modal-content h2 { text-align: center; font-weight: 400; letter-spacing: 2px; margin-bottom: 25px; color: var(--text-main); }
+.form-group { margin-bottom: 15px; }
+.form-group label { display: block; margin-bottom: 5px; color: var(--text-muted); font-size: 14px; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 15px; border: none; background: #e9ecef; border-radius: 8px; font-size: 15px; outline: none; font-family: inherit; }
+.btn-modal-submit { margin-top: 20px; width: 100%; }
 
-.card h2 { color: #0b3d91; margin-bottom: 12px; }
-.card p { margin-bottom: 16px; line-height: 1.6; }
-.card ul { list-style: none; }
-.card li { padding: 6px 0; font-size: 1.05rem; }
+/* --- Адаптив для мобилок --- */
+@media (max-width: 768px) {
+    .header { flex-direction: column; height: auto; padding: 15px; gap: 15px; }
+    .header-nav { gap: 15px; flex-wrap: wrap; justify-content: center; }
+    .main-content { padding: 15px; }
+    
+    /* Канбан в одну колонку */
+    .kanban-board { grid-template-columns: 1fr; gap: 20px; }
+    
+    /* Панель кнопок */
+    .action-panel { flex-direction: column; }
+    .action-panel button, .action-panel a { width: 100%; text-align: center; }
+    
+    /* Фильтр (выбор сотрудника) */
+    .filter-panel { flex-direction: column; align-items: flex-start; width: 100%; }
+    .filter-panel select { width: 100%; }
+    
+    /* Таблица (чтобы не вылезала за экран) */
+    .tasks-table-container { overflow-x: auto; }
+    .admin-table { min-width: 600px; /* Таблица будет скроллиться внутри блока */ }
+    
+    /* Модальные окна на весь экран */
+    .modal-content { padding: 20px; margin: 10px; }
+}

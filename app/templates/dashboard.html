@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-container">
+    <h1 class="page-title">Задачи</h1>
+
+    {% if current_user.role in ['manager', 'admin'] %}
+    <div class="action-panel">
+        <button class="btn-create-project">Создать проект</button>
+        <button class="btn-create-task">Создать задачу</button>
+        {% if current_user.role == 'admin' %}
+            <button class="btn-danger">Удалить проект</button>
+            <button class="btn-danger">Удалить задачу</button>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if current_user.role == 'admin' %}
+    <div class="filter-panel">
+        <span>Посмотреть задачи сотрудника:</span>
+        <select class="select-worker">
+            <option>Выберите сотрудника</option>
+            <option>Иван Иванов (Менеджер)</option>
+            <option>Петр Петров (Разработчик)</option>
+            <option>Анна Смирнова (Тестировщик)</option>
+        </select>
+    </div>
+    {% endif %}
+
+    <div class="kanban-board">
+        <div class="kanban-column" id="todo">
+            <h3 class="column-title">Не выполнены</h3>
+            <div class="task-list"></div>
+        </div>
+        <div class="kanban-column" id="in-progress">
+            <h3 class="column-title">В процессе</h3>
+            <div class="task-list"></div>
+        </div>
+        <div class="kanban-column" id="done">
+            <h3 class="column-title">Выполнены</h3>
+            <div class="task-list"></div>
+        </div>
+    </div>
+
+    <div class="tasks-table-container">
+        <h2 style="margin-bottom: 15px;">Список всех задач</h2>
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Название</th>
+                    <th>Исполнитель</th>
+                    <th>Статус</th>
+                    <th>Дедлайн</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>1</td>
+                    <td>Проверить кредиты</td>
+                    <td>worker1</td>
+                    <td><span class="badge badge-worker">В процессе</span></td>
+                    <td>2026-12-10</td>
+                    <td><button class="btn-danger" style="padding: 5px 10px; font-size: 12px;">Удалить</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО: СОЗДАНИЕ ПРОЕКТА -->
+<div class="modal-overlay" id="projectModal">
+    <div class="modal-content">
+        <h2>ПРОЕКТ</h2>
+        <form>
+            <div class="form-group">
+                <label>Название</label>
+                <input type="text" placeholder="Введите название проекта">
+            </div>
+            <div class="form-group">
+                <label>Срок сдачи:</label>
+                <input type="date">
+            </div>
+            <div class="form-group">
+                <label>Описание</label>
+                <textarea rows="4" placeholder="Опишите проект..."></textarea>
+            </div>
+            <button type="button" class="btn-primary btn-modal-submit">Создать</button>
+        </form>
+    </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО: СОЗДАНИЕ ЗАДАЧИ -->
+<div class="modal-overlay" id="taskModal">
+    <div class="modal-content">
+        <h2>ЗАДАЧА</h2>
+        <form>
+            <div class="form-group">
+                <label>Имя исполнителя</label>
+                <select>
+                    <option>Выберите сотрудника...</option>
+                    <option>Иван Иванов</option>
+                    <option>Петр Петров</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Срок сдачи:</label>
+                <input type="date">
+            </div>
+            <div class="form-group">
+                <label>Описание</label>
+                <textarea rows="4" placeholder="Что нужно сделать?"></textarea>
+            </div>
+            <button type="button" class="btn-primary btn-modal-submit">Создать</button>
+        </form>
+    </div>
+</div>
+
+<!-- СКРИПТ DRAG-AND-DROP -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // 1. Загружаем задачи
+    async function loadTasks() {
+        try {
+            const response = await fetch('/api/tasks');
+            const tasks = await response.json();
+            
+            document.querySelectorAll('.task-list').forEach(list => list.innerHTML = '');
+
+            tasks.forEach(task => {
+                const card = document.createElement('div');
+                card.className = 'task-card';
+                card.draggable = true;
+                card.dataset.id = task.id;
+                card.innerHTML = `
+                    <div style="font-weight: 600; margin-bottom: 5px;">${task.title}</div>
+                    <div style="font-size: 12px; color: #718096;">Задача #${task.id}</div>
+                `;
+
+                let columnId = 'todo';
+                if (task.status === 'in-progress') columnId = 'in-progress';
+                if (task.status === 'done') columnId = 'done';
+
+                document.querySelector(`#${columnId} .task-list`).appendChild(card);
+            });
+        } catch (error) {
+            console.error('Ошибка загрузки задач:', error);
+        }
+    }
+
+    loadTasks();
+
+    // 2. Настраиваем Drag-and-Drop
+    const columns = document.querySelectorAll('.kanban-column');
+
+    columns.forEach(column => {
+        column.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            column.classList.add('drag-over');
+        });
+
+        column.addEventListener('dragleave', () => {
+            column.classList.remove('drag-over');
+        });
+
+        column.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            column.classList.remove('drag-over');
+            
+            const card = document.querySelector('.dragging');
+            if (!card) return;
+
+            column.querySelector('.task-list').appendChild(card);
+            card.classList.remove('dragging');
+
+            const taskId = card.dataset.id;
+            const newStatus = column.id;
+
+            try {
+                await fetch(`/api/tasks/${taskId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                console.log(`Задача ${taskId} сохранена в ${newStatus}`);
+            } catch (error) {
+                console.error('Ошибка сохранения:', error);
+                loadTasks(); 
+            }
+        });
+    });
+
+    // 3. Обработчики для карточек
+    document.addEventListener('dragstart', (e) => {
+        if (e.target.classList.contains('task-card')) {
+            e.target.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+    });
+
+    document.addEventListener('dragend', (e) => {
+        if (e.target.classList.contains('task-card')) {
+            e.target.classList.remove('dragging');
+        }
+    });
+});
+</script>
+{% endblock %}

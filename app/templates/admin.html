@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-container">
+    <h1 class="page-title">Панель администратора</h1>
+    <div class="admin-card">
+        <h2>Управление сотрудниками</h2>
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Логин</th>
+                    <th>Роль</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>1</td>
+                    <td>admin1</td>
+                    <td><span class="badge badge-admin">Admin</span></td>
+                    <td><button class="btn-danger">Удалить</button></td>
+                </tr>
+            </tbody>
+        </table>
+        <button class="btn-primary" style="margin-top: 20px; width: auto; padding: 10px 20px;">+ Создать сотрудника</button>
+    </div>
+</div>
+{% endblock %}

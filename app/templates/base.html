@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank CRM</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="header">
+        <div class="header-logo">Bank CRM</div>
+        <nav class="header-nav">
+            <a href="/dashboard" class="nav-link">Главная</a>
+            <a href="/dashboard" class="nav-link">Мои задачи</a>
+            <a href="/chat" class="nav-link">Чат</a>
+            <a href="/ai" class="nav-link">ИИ-помощник</a>
+        </nav>
+        <div class="header-user">
+            <span>{{ current_user.username }}</span>
+            <a href="#" id="logoutBtn" class="btn-logout">Выйти</a>
+        </div>
+    </header>
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+    document.getElementById('logoutBtn')?.addEventListener('click', async (e) => {
+        e.preventDefault(); // Отменяем переход по ссылке
+        try {
+            // Отправляем POST-запрос на выход
+            await fetch('/api/logout', { method: 'POST' });
+            // Перекидываем на страницу входа
+            window.location.href = '/login';
+        } catch (error) {
+            console.error('Ошибка при выходе:', error);
+        }
+    });
+</script>
+</body>
+</html>
