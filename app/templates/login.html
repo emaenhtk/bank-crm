@@ -33,7 +33,9 @@
                 });
 
                 if (response.ok) {
-                    // Если сервер ответил "200 OK" — перекидываем на доску
+                    const data = await response.json();
+                    // Сохраняем токен в LocalStorage браузера
+                    localStorage.setItem('jwt_token', data.token);
                     window.location.href = '/dashboard';
                 } else {
                     // Если ошибка — показываем сообщение

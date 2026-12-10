@@ -68,7 +68,7 @@
     </div>
 </div>
 
-<!-- МОДАЛЬНОЕ ОКНО: СОЗДАНИЕ ПРОЕКТА -->
+<!-- Модальное окно: создание проекта -->
 <div class="modal-overlay" id="projectModal">
     <div class="modal-content">
         <h2>ПРОЕКТ</h2>
@@ -90,7 +90,7 @@
     </div>
 </div>
 
-<!-- МОДАЛЬНОЕ ОКНО: СОЗДАНИЕ ЗАДАЧИ -->
+<!-- Модальное окно: создание задачи -->
 <div class="modal-overlay" id="taskModal">
     <div class="modal-content">
         <h2>ЗАДАЧА</h2>
@@ -116,13 +116,19 @@
     </div>
 </div>
 
-<!-- СКРИПТ DRAG-AND-DROP -->
+<!-- Скрипт Drag-and-Drop -->
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Загружаем задачи
+    const token = localStorage.getItem('jwt_token');
+    const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+    };
+
     async function loadTasks() {
         try {
-            const response = await fetch('/api/tasks');
+            const response = await fetch('/api/tasks', { headers: headers }); 
             const tasks = await response.json();
             
             document.querySelectorAll('.task-list').forEach(list => list.innerHTML = '');
@@ -167,7 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             column.classList.remove('drag-over');
             
-            const card = document.querySelector('.dragging');
+            const card = document.querySelector('.task-card.dragging');
             if (!card) return;
 
             column.querySelector('.task-list').appendChild(card);
@@ -179,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 await fetch(`/api/tasks/${taskId}`, {
                     method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: headers,
                     body: JSON.stringify({ status: newStatus })
                 });
                 console.log(`Задача ${taskId} сохранена в ${newStatus}`);
@@ -191,8 +197,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 3. Обработчики для карточек
-    document.addEventListener('dragstart', (e) => {
+        document.addEventListener('dragstart', (e) => {
         if (e.target.classList.contains('task-card')) {
+            // Сначала убираем класс dragging со всех карточек
+            document.querySelectorAll('.task-card').forEach(c => c.classList.remove('dragging'));
+            // Добавляем класс только той, которую тащим
             e.target.classList.add('dragging');
             e.dataTransfer.effectAllowed = 'move';
         }

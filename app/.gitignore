@@ -13,7 +13,7 @@ __pycache__/
 app/static/uploads/*
 !app/static/uploads/.gitkeep
 
-# Переменные окружения (СЕКРЕТЫ)
+# Переменные окружения 
 .env
 
 # IDE
