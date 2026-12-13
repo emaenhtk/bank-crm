@@ -1,9 +1,11 @@
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for
-from flask_login import login_user, logout_user, current_user # Оставляем для совместимости шаблонов
+from flask_login import login_user, logout_user, current_user
 from app import db
-from app.models import User
+from app.models import User, Task
 from app.repositories.user_repository import UserRepository
 from app.repositories.task_repository import TaskRepository
+from app.services.notifier import send_notification_background
+from app.services.ai_assistant import ask_ai, AIServiceError
 import jwt
 from datetime import datetime, timedelta
 from functools import wraps
@@ -90,10 +92,28 @@ def update_task_status(current_user, task_id):
     data = request.get_json()
     new_status = data.get('status')
     
-    # Используем репозиторий для обновления
     task = TaskRepository.update_status(task_id, new_status)
     
     if not task:
         return jsonify({"error": "Задача не найдена"}), 404
 
+    # --- Запускаем фоновое уведомление ---
+    # Сервер ответит сразу, а уведомление будет выполняться 2 секунды в фоне
+    send_notification_background(f"Пользователь {current_user.email} изменил статус задачи '{task.title}' на {new_status}")
+
     return jsonify({"message": f"Статус изменен на {new_status}"}), 200
+
+@main_bp.route("/api/chat", methods=["POST"])
+@token_required
+def chat(current_user):
+    data = request.get_json(silent=True) or {}
+    messages = data.get("messages")
+    
+    if not messages or not isinstance(messages, list):
+        return jsonify({"error": "Поле messages обязательно и должно быть массивом"}), 400
+
+    try:
+        reply = ask_ai(messages)
+        return jsonify({"reply": reply}), 200
+    except AIServiceError as e:
+        return jsonify({"error": str(e)}), 500

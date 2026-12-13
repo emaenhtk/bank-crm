@@ -1,15 +1,22 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="page-container">
-    <h1 class="page-title">Задачи</h1>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h1 class="page-title" style="margin-bottom: 0;">Задачи</h1>
+        <button onclick="openAIChat()"
+            style="background: #8b5cf6; color: white; border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; font-weight: 600;">
+            Спросить ИИ
+        </button>
+    </div>
 
     {% if current_user.role in ['manager', 'admin'] %}
     <div class="action-panel">
         <button class="btn-create-project">Создать проект</button>
         <button class="btn-create-task">Создать задачу</button>
         {% if current_user.role == 'admin' %}
-            <button class="btn-danger">Удалить проект</button>
-            <button class="btn-danger">Удалить задачу</button>
+        <button class="btn-danger">Удалить проект</button>
+        <button class="btn-danger">Удалить задачу</button>
         {% endif %}
     </div>
     {% endif %}
@@ -116,102 +123,197 @@
     </div>
 </div>
 
-<!-- Скрипт Drag-and-Drop -->
+<!-- ЕДИНСТВЕННОЕ МОДАЛЬНОЕ ОКНО ИИ -->
+<div id="aiModal"
+    style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+    <div
+        style="background: white; padding: 20px; border-radius: 10px; width: 600px; max-width: 90%; height: 500px; display: flex; flex-direction: column; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div
+            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px;">
+            <h2 style="margin: 0; font-size: 18px;">ИИ-Ассистент</h2>
+            <button onclick="document.getElementById('aiModal').style.display='none'"
+                style="background: none; border: none; font-size: 24px; cursor: pointer; color: #666;">&times;</button>
+        </div>
+        <div id="chat-messages"
+            style="flex: 1; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 5px; padding: 15px; margin-bottom: 15px; background: #f8fafc; display: flex; flex-direction: column; gap: 10px;">
+            <div
+                style="align-self: flex-start; background: #e2e8f0; padding: 8px 12px; border-radius: 10px; max-width: 80%; font-size: 14px;">
+                Привет! Я твой ИИ-ассистент. Чем я могу помочь?
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="chat-input" placeholder="Напишите сообщение..."
+                style="flex: 1; padding: 10px; border: 1px solid #cbd5e0; border-radius: 5px; outline: none;"
+                onkeypress="if(event.key === 'Enter') sendMessage()">
+            <button onclick="sendMessage()"
+                style="background: #8b5cf6; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: 600;">Отправить</button>
+        </div>
+    </div>
+</div>
+
+<!-- СКРИПТЫ -->
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-    // 1. Загружаем задачи
-    const token = localStorage.getItem('jwt_token');
-    const headers = {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-    };
+    // --- 1. ЛОГИКА ДЛЯ КАНБАН-ДОСКИ ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const token = localStorage.getItem('jwt_token');
+        const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        };
 
-    async function loadTasks() {
-        try {
-            const response = await fetch('/api/tasks', { headers: headers }); 
-            const tasks = await response.json();
-            
-            document.querySelectorAll('.task-list').forEach(list => list.innerHTML = '');
-
-            tasks.forEach(task => {
-                const card = document.createElement('div');
-                card.className = 'task-card';
-                card.draggable = true;
-                card.dataset.id = task.id;
-                card.innerHTML = `
-                    <div style="font-weight: 600; margin-bottom: 5px;">${task.title}</div>
-                    <div style="font-size: 12px; color: #718096;">Задача #${task.id}</div>
-                `;
-
-                let columnId = 'todo';
-                if (task.status === 'in-progress') columnId = 'in-progress';
-                if (task.status === 'done') columnId = 'done';
-
-                document.querySelector(`#${columnId} .task-list`).appendChild(card);
-            });
-        } catch (error) {
-            console.error('Ошибка загрузки задач:', error);
-        }
-    }
-
-    loadTasks();
-
-    // 2. Настраиваем Drag-and-Drop
-    const columns = document.querySelectorAll('.kanban-column');
-
-    columns.forEach(column => {
-        column.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            column.classList.add('drag-over');
-        });
-
-        column.addEventListener('dragleave', () => {
-            column.classList.remove('drag-over');
-        });
-
-        column.addEventListener('drop', async (e) => {
-            e.preventDefault();
-            column.classList.remove('drag-over');
-            
-            const card = document.querySelector('.task-card.dragging');
-            if (!card) return;
-
-            column.querySelector('.task-list').appendChild(card);
-            card.classList.remove('dragging');
-
-            const taskId = card.dataset.id;
-            const newStatus = column.id;
-
+        async function loadTasks() {
             try {
-                await fetch(`/api/tasks/${taskId}`, {
-                    method: 'PUT',
-                    headers: headers,
-                    body: JSON.stringify({ status: newStatus })
+                const response = await fetch('/api/tasks', { headers: headers });
+                const tasks = await response.json();
+                console.log("Задачи с сервера:", tasks);
+
+                document.querySelectorAll('.task-list').forEach(list => list.innerHTML = '');
+
+                tasks.forEach(task => {
+                    const card = document.createElement('div');
+                    card.className = 'task-card';
+                    card.draggable = true;
+                    card.dataset.id = task.id;
+                    card.innerHTML = `
+                        <div style="font-weight: 600; margin-bottom: 5px;">${task.title}</div>
+                        <div style="font-size: 12px; color: #718096;">Задача #${task.id}</div>
+                    `;
+
+                    let columnId = 'todo';
+                    if (task.status === 'in-progress') columnId = 'in-progress';
+                    if (task.status === 'done') columnId = 'done';
+
+                    const column = document.querySelector(`#${columnId} .task-list`);
+                    if (column) {
+                        column.appendChild(card);
+                    } else {
+                        console.error(`Колонка #${columnId} не найдена`);
+                    }
                 });
-                console.log(`Задача ${taskId} сохранена в ${newStatus}`);
             } catch (error) {
-                console.error('Ошибка сохранения:', error);
-                loadTasks(); 
+                console.error('Ошибка загрузки задач:', error);
+            }
+        }
+        loadTasks();
+
+        const columns = document.querySelectorAll('.kanban-column');
+        columns.forEach(column => {
+            column.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                column.classList.add('drag-over');
+            });
+            column.addEventListener('dragleave', () => {
+                column.classList.remove('drag-over');
+            });
+            column.addEventListener('drop', async (e) => {
+                e.preventDefault();
+                column.classList.remove('drag-over');
+                const card = document.querySelector('.task-card.dragging');
+                if (!card) return;
+                column.querySelector('.task-list').appendChild(card);
+                card.classList.remove('dragging');
+                const taskId = card.dataset.id;
+                const newStatus = column.id;
+                try {
+                    await fetch(`/api/tasks/${taskId}`, {
+                        method: 'PUT',
+                        headers: headers,
+                        body: JSON.stringify({ status: newStatus })
+                    });
+                    console.log(`Задача ${taskId} сохранена в ${newStatus}`);
+                } catch (error) {
+                    console.error('Ошибка сохранения:', error);
+                    loadTasks();
+                }
+            });
+        });
+
+        document.addEventListener('dragstart', (e) => {
+            if (e.target.classList.contains('task-card')) {
+                document.querySelectorAll('.task-card').forEach(c => c.classList.remove('dragging'));
+                e.target.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+            }
+        });
+        document.addEventListener('dragend', (e) => {
+            if (e.target.classList.contains('task-card')) {
+                e.target.classList.remove('dragging');
             }
         });
     });
+</script>
 
-    // 3. Обработчики для карточек
-        document.addEventListener('dragstart', (e) => {
-        if (e.target.classList.contains('task-card')) {
-            // Сначала убираем класс dragging со всех карточек
-            document.querySelectorAll('.task-card').forEach(c => c.classList.remove('dragging'));
-            // Добавляем класс только той, которую тащим
-            e.target.classList.add('dragging');
-            e.dataTransfer.effectAllowed = 'move';
-        }
-    });
+<script>
+    // --- 2. ЛОГИКА ДЛЯ ИИ-ЧАТА ---
+    let chatHistory = [];
 
-    document.addEventListener('dragend', (e) => {
-        if (e.target.classList.contains('task-card')) {
-            e.target.classList.remove('dragging');
+    function openAIChat() {
+        document.getElementById('aiModal').style.display = 'flex';
+        document.getElementById('chat-input').focus();
+    }
+
+    function addMessageToChat(role, text, isTyping = false) {
+        const container = document.getElementById('chat-messages');
+        const div = document.createElement('div');
+        div.style.padding = '8px 12px';
+        div.style.borderRadius = '10px';
+        div.style.maxWidth = '80%';
+        div.style.fontSize = '14px';
+        div.style.lineHeight = '1.4';
+        if (role === 'user') {
+            div.style.alignSelf = 'flex-end';
+            div.style.background = '#8b5cf6';
+            div.style.color = 'white';
+        } else {
+            div.style.alignSelf = 'flex-start';
+            div.style.background = '#e2e8f0';
+            div.style.color = '#2d3748';
+            if (isTyping) div.style.fontStyle = 'italic';
         }
-    });
-});
+        div.textContent = text;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+        return div;
+    }
+
+        async function sendMessage() {
+        const input = document.getElementById('chat-input');
+        const text = input.value.trim();
+        if (!text) return;
+
+        addMessageToChat('user', text);
+        input.value = '';
+        chatHistory.push({ "role": "user", "content": text });
+
+        const typingIndicator = addMessageToChat('assistant', 'Думает...', true);
+
+        try {
+            // Берем токен из LocalStorage
+            const token = localStorage.getItem('jwt_token');
+            
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}` // <--- ВОТ ЭТА СТРОКА БЫЛА ПРОПУЩЕНА
+                },
+                body: JSON.stringify({ messages: chatHistory })
+            });
+            
+            const data = await response.json();
+            typingIndicator.remove();
+
+            if (response.ok) {
+                addMessageToChat('assistant', data.reply);
+                chatHistory.push({ "role": "assistant", "content": data.reply });
+            } else {
+                addMessageToChat('assistant', 'Ошибка: ' + (data.error || 'Сервер не ответил'));
+            }
+        } catch (error) {
+            typingIndicator.remove();
+            addMessageToChat('assistant', 'Ошибка сети. Проверьте, запущен ли сервер.');
+            console.error(error);
+        }
+    }
 </script>
 {% endblock %}
