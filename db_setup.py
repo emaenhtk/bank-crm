@@ -1,5 +1,5 @@
 import os
-from sqlalchemy import create_engine, Column, Integer, BigInteger, String, ForeignKey, Text
+from sqlalchemy import create_engine, Column, Integer, String, ForeignKey, Text
 from sqlalchemy.orm import declarative_base, sessionmaker
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -22,14 +22,14 @@ class User(Base):
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password):
-        """Проверить пароль по хэшу."""
         return check_password_hash(self.password_hash, password)
 
 class Project(Base):
     """Проект."""
     __tablename__ = 'projects'
-    id = Column(BigInteger, primary_key=True)
+    id = Column(Integer, primary_key=True)
     title = Column(String(255))
+    description = Column(Text, nullable=True) # <-- Добавили описание
     manager_id = Column(Integer, ForeignKey('users.id'))
 
 class Task(Base):
@@ -44,7 +44,7 @@ class Task(Base):
 class Comment(Base):
     """Комментарий к задаче."""
     __tablename__ = 'comments'
-    id = Column(BigInteger, primary_key=True)
+    id = Column(Integer, primary_key=True)
     text = Column(Text)
     task_id = Column(Integer, ForeignKey('tasks.id'))
     author_id = Column(Integer, ForeignKey('users.id'))
@@ -80,27 +80,53 @@ if not session.query(User).first():
     session.add_all([admin, manager1, manager2, dev1, dev2, dev3])
     session.commit()
 
-    # Проекты
-    project1 = Project(id=1, title="Разработка CRM-системы", manager_id=manager1.id)
-    project2 = Project(id=2, title="Мобильное приложение", manager_id=manager2.id)
-    session.add_all([project1, project2])
+    # Проекты (по 3 для каждого менеджера, с описанием)
+    p1 = Project(title="Разработка CRM-системы", description="Создание внутренней системы для банка", manager_id=manager1.id)
+    p2 = Project(title="Внутренний портал", description="Портал для сотрудников", manager_id=manager1.id)
+    p3 = Project(title="Аналитика данных", description="Модуль отчетов", manager_id=manager1.id)
+    
+    p4 = Project(title="Мобильное приложение", description="Мобильный банк", manager_id=manager2.id)
+    p5 = Project(title="Банковский чат-бот", description="Бот для поддержки", manager_id=manager2.id)
+    p6 = Project(title="Личный кабинет клиента", description="Новый ЛК", manager_id=manager2.id)
+    
+    session.add_all([p1, p2, p3, p4, p5, p6])
     session.commit()
 
-    # Задачи
-    task1 = Task(title="Спроектировать базу данных", status="todo", project_id=project1.id, assignee_id=dev1.id)
-    task2 = Task(title="Написать тесты для API", status="in-progress", project_id=project1.id, assignee_id=dev2.id)
-    task3 = Task(title="Разработать дизайн личного кабинета", status="done", project_id=project1.id, assignee_id=dev3.id)
-    task4 = Task(title="Сверстать главный экран", status="todo", project_id=project2.id, assignee_id=dev3.id)
-    task5 = Task(title="Настроить авторизацию по номеру", status="in-progress", project_id=project2.id, assignee_id=dev1.id)
+    # Задачи (по 3 для каждого пользователя, кроме админа)
+    tasks = []
+    
+    # Задачи для Ивана (manager1)
+    tasks.append(Task(title="Проверить ТЗ по CRM", status="todo", project_id=p1.id, assignee_id=manager1.id))
+    tasks.append(Task(title="Созвон с заказчиком", status="in-progress", project_id=p2.id, assignee_id=manager1.id))
+    tasks.append(Task(title="Утвердить макет", status="done", project_id=p3.id, assignee_id=manager1.id))
 
-    session.add_all([task1, task2, task3, task4, task5])
+    # Задачи для Елены (manager2)
+    tasks.append(Task(title="Подготовить отчет за месяц", status="todo", project_id=p4.id, assignee_id=manager2.id))
+    tasks.append(Task(title="Найм нового разработчика", status="in-progress", project_id=p5.id, assignee_id=manager2.id))
+    tasks.append(Task(title="Обновить стратегию", status="done", project_id=p6.id, assignee_id=manager2.id))
 
+    # Задачи для Петра (dev1)
+    tasks.append(Task(title="Спроектировать БД", status="todo", project_id=p1.id, assignee_id=dev1.id))
+    tasks.append(Task(title="Написать API", status="in-progress", project_id=p1.id, assignee_id=dev1.id))
+    tasks.append(Task(title="Исправить баг", status="done", project_id=p1.id, assignee_id=dev1.id))
+    
+    # Задачи для Анны (dev2)
+    tasks.append(Task(title="Тесты авторизации", status="in-progress", project_id=p1.id, assignee_id=dev2.id))
+    tasks.append(Task(title="Тесты карточек", status="todo", project_id=p1.id, assignee_id=dev2.id))
+    tasks.append(Task(title="Отчет по тестам", status="done", project_id=p1.id, assignee_id=dev2.id))
+    
+    # Задачи для Алексея (dev3)
+    tasks.append(Task(title="Дизайн логина", status="done", project_id=p1.id, assignee_id=dev3.id))
+    tasks.append(Task(title="Дизайн дашборда", status="in-progress", project_id=p1.id, assignee_id=dev3.id))
+    tasks.append(Task(title="Мобильная версия", status="todo", project_id=p1.id, assignee_id=dev3.id))
+
+    session.add_all(tasks)
     session.commit()
 
     # Комментарии
-    comment1 = Comment(id=1, text="Макет готов, можно приступать к верстке.", task_id=task1.id, author_id=dev1.id)
-    comment2 = Comment(id=2, text="Отлично, жду код на проверку.", task_id=task1.id, author_id=manager1.id)
-    comment3 = Comment(id=3, text="Нашел баг при тестировании.", task_id=task2.id, author_id=dev2.id)
+    comment1 = Comment(id=1, text="Макет готов, можно приступать к верстке.", task_id=tasks[0].id, author_id=dev1.id)
+    comment2 = Comment(id=2, text="Отлично, жду код на проверку.", task_id=tasks[0].id, author_id=manager1.id)
+    comment3 = Comment(id=3, text="Нашел баг при тестировании.", task_id=tasks[1].id, author_id=dev2.id)
     session.add_all([comment1, comment2, comment3])
     session.commit()
 

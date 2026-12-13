@@ -24,13 +24,10 @@ class Project(db.Model):
 
     # Уникальный идентификатор проекта
     id = db.Column(db.Integer, primary_key=True)
-    # Название проекта
     title = db.Column(db.String(255))
-    # Внешний ключ на пользователя-руководителя проекта
+    description = db.Column(db.Text)
     manager_id = db.Column(db.Integer, db.ForeignKey('users.id'))
-
-    # Связь с пользователем-менеджером
-    # backref='managed_projects' позволяет получить все проекты менеджера через user.managed_projects
+    
     manager = db.relationship('User', backref='managed_projects')
 
 class Task(db.Model):

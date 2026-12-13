@@ -46,7 +46,7 @@
         <nav class="header-nav">
             <a href="/" class="nav-link">Главная</a>
             <a href="/dashboard" class="nav-link">Мои задачи</a>
-            <a href="/admin" class="nav-link">Админка</a>
+            <a href="/projects" class="nav-link">Проекты</a>
         </nav>
         <div class="header-user">
             <span>{{ current_user.username }}</span>
@@ -58,21 +58,7 @@
         {% block content %}{% endblock %}
     </main>
 
-    <!-- ВИДЖЕТ ЧАТА -->
     
-
-    <div id="chat-panel" class="chat-panel">
-        <div class="chat-header">
-            <span>Чат с ИИ</span>
-            <button id="chat-close" class="chat-close">&times;</button>
-        </div>
-        <div id="chat-messages" class="chat-messages"></div>
-        <form id="chat-form" class="chat-form">
-            <input type="text" id="chat-input" placeholder="Введите сообщение..." autocomplete="off">
-            <button type="submit">Отправить</button>
-        </form>
-    </div>
-
     <!-- СКРИПТЫ -->
     <script>
         // Скрипт для выхода
