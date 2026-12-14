@@ -1,5 +1,14 @@
 import sys
-sys.stdout.reconfigure(encoding='utf-8')
+import os
+
+# Безопасная настройка кодировки (защита от None в .exe)
+if sys.stdout is not None:
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+else:
+    sys.stdout = open(os.devnull, "w", encoding="utf-8")
 
 from gigachat import GigaChat
 from gigachat.models import Chat, Messages, MessagesRole
