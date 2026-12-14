@@ -1,0 +1,29 @@
+2026-12-14 12:31:52,505 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:34:34,943 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:34:44,937 - WARNING - Неудачная попытка входа: testadmin@bank.ru
+2026-12-14 12:34:44,937 - WARNING - Неудачная попытка входа: testadmin@bank.ru
+2026-12-14 12:35:00,738 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:35:00,738 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:35:00,738 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:35:00,738 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:35:09,416 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:35:09,416 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:35:09,416 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:35:09,416 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:35:09,416 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:38:04,052 - WARNING - Неудачная попытка входа: testadmin@bank.ru
+2026-12-14 12:38:04,052 - WARNING - Неудачная попытка входа: testadmin@bank.ru
+2026-12-14 12:38:50,102 - WARNING - Неудачная попытка входа: testadmin@bank.ru
+2026-12-14 12:38:50,102 - WARNING - Неудачная попытка входа: testadmin@bank.ru
+2026-12-14 12:40:50,514 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:41:00,249 - WARNING - Неудачная попытка входа: testadmin@bank.ru
+2026-12-14 12:41:00,249 - WARNING - Неудачная попытка входа: testadmin@bank.ru
+2026-12-14 12:41:14,950 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:41:14,950 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:41:14,950 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:41:14,950 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:41:23,492 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:41:23,492 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:41:23,492 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:41:23,492 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)
+2026-12-14 12:41:23,492 - INFO - Успешный вход: testadmin@bank.ru (Роль: admin)

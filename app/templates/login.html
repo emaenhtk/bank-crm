@@ -18,6 +18,7 @@
     </div>
 
     <script>
+        // Обработчик отправки формы входа
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault(); // Останавливаем перезагрузку страницы
             
@@ -25,7 +26,7 @@
             const password = document.getElementById('password').value;
 
             try {
-                // Отправляем запрос на сервер
+                // Отправляем POST-запрос на сервер для аутентификации
                 const response = await fetch('/api/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -34,11 +35,12 @@
 
                 if (response.ok) {
                     const data = await response.json();
-                    // Сохраняем токен в LocalStorage браузера
+                    // Сохраняем JWT-токен в LocalStorage браузера для дальнейших запросов
                     localStorage.setItem('jwt_token', data.token);
+                    // Перенаправляем пользователя на дашборд
                     window.location.href = '/dashboard';
                 } else {
-                    // Если ошибка — показываем сообщение
+                    // Если сервер вернул ошибку (401) — показываем сообщение
                     alert('Неверный логин или пароль!');
                 }
             } catch (error) {

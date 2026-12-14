@@ -6,39 +6,6 @@
     <title>Bank CRM</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    
-    <!-- СТИЛИ ДЛЯ ЧАТА -->
-    <style>
-        .chat-toggle {
-            position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px;
-            border-radius: 50%; background-color: #b878d1; color: white; border: none;
-            font-size: 28px; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.2); z-index: 9999;
-        }
-        .chat-panel {
-            position: fixed; bottom: 90px; right: 20px; width: 350px; height: 500px;
-            background: white; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-            display: flex; flex-direction: column; overflow: hidden;
-            transform: translateY(20px); opacity: 0; visibility: hidden;
-            transition: transform 0.3s ease, opacity 0.3s ease, visibility 0.3s; z-index: 9999;
-        }
-        .chat-panel.open { transform: translateY(0); opacity: 1; visibility: visible; }
-        .chat-header {
-            background: #b878d1; color: white; padding: 12px 16px;
-            display: flex; justify-content: space-between; align-items: center; font-weight: bold;
-        }
-        .chat-close { background: none; border: none; color: white; font-size: 24px; cursor: pointer; }
-        .chat-messages {
-            flex: 1; padding: 12px; overflow-y: auto; display: flex;
-            flex-direction: column; gap: 8px; background: #f9f9f9;
-        }
-        .message { max-width: 80%; padding: 8px 12px; border-radius: 12px; word-wrap: break-word; }
-        .message.user { align-self: flex-end; background: #b878d1; color: white; border-bottom-right-radius: 4px; }
-        .message.ai { align-self: flex-start; background: #e0e0e0; color: #333; border-bottom-left-radius: 4px; }
-        .message.error { align-self: flex-start; background: #ffdddd; color: #d8000c; border: 1px solid #d8000c; }
-        .chat-form { display: flex; padding: 8px; border-top: 1px solid #ddd; background: white; }
-        .chat-form input { flex: 1; padding: 8px 12px; border: 1px solid #ccc; border-radius: 20px; outline: none; }
-        .chat-form button { margin-left: 8px; padding: 8px 16px; background: #b878d1; color: white; border: none; border-radius: 20px; cursor: pointer; }
-    </style>
 </head>
 <body>
     <header class="header">
@@ -49,7 +16,7 @@
             <a href="/projects" class="nav-link">Проекты</a>
         </nav>
         <div class="header-user">
-            <span>{{ current_user.username }}</span>
+            <span>{{ current_user.email }}</span>
             <a href="#" id="logoutBtn" class="btn-logout">Выйти</a>
         </div>
     </header>
@@ -58,68 +25,12 @@
         {% block content %}{% endblock %}
     </main>
 
-    
-    <!-- СКРИПТЫ -->
     <script>
-        // Скрипт для выхода
+        // Скрипт для выхода (работает на всех страницах)
         document.getElementById('logoutBtn')?.addEventListener('click', async (e) => {
             e.preventDefault();
             await fetch('/api/logout', { method: 'POST' });
             window.location.href = '/login';
-        });
-
-        // Скрипт чата
-        document.addEventListener('DOMContentLoaded', () => {
-            const chatToggle = document.getElementById('chat-toggle');
-            const chatPanel = document.getElementById('chat-panel');
-            const chatClose = document.getElementById('chat-close');
-            const chatMessages = document.getElementById('chat-messages');
-            const chatForm = document.getElementById('chat-form');
-            const chatInput = document.getElementById('chat-input');
-            
-            let chatHistory = [];
-
-            chatToggle.addEventListener('click', () => chatPanel.classList.toggle('open'));
-            chatClose.addEventListener('click', () => chatPanel.classList.remove('open'));
-
-            function addMessage(text, sender) {
-                const msgDiv = document.createElement('div');
-                msgDiv.classList.add('message', sender);
-                msgDiv.textContent = text;
-                chatMessages.appendChild(msgDiv);
-                chatMessages.scrollTop = chatMessages.scrollHeight;
-            }
-
-            chatForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const message = chatInput.value.trim();
-                if (!message) return;
-
-                addMessage(message, 'user');
-                chatHistory.push({ role: 'user', content: message });
-                chatInput.value = '';
-
-                try {
-                    const token = localStorage.getItem('jwt_token');
-                    const response = await fetch('/api/chat', {
-                        method: 'POST',
-                        headers: { 
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${token}`
-                        },
-                        body: JSON.stringify({ messages: chatHistory })
-                    });
-
-                    const data = await response.json();
-                    if (!response.ok) throw new Error(data.error || 'Ошибка сервера');
-
-                    addMessage(data.reply, 'ai');
-                    chatHistory.push({ role: 'assistant', content: data.reply });
-
-                } catch (error) {
-                    addMessage(`Ошибка: ${error.message}`, 'ai');
-                }
-            });
         });
     </script>
 </body>

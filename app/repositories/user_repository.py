@@ -1,4 +1,5 @@
 from app.models import User
+from app import db
 
 class UserRepository:
     """Репозиторий для работы с пользователями."""
@@ -10,7 +11,7 @@ class UserRepository:
     @staticmethod
     def get_by_id(user_id):
         """Пользователь по ID (или None)."""
-        return User.query.get(user_id)
+        return db.session.get(User, user_id)
 
     @staticmethod
     def create(user):

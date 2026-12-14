@@ -1,4 +1,6 @@
 import os
+import logging
+from logging.handlers import RotatingFileHandler
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
@@ -15,6 +17,16 @@ def create_app():
     app.config['SECRET_KEY'] = "dev-secret-key"
     app.config['JWT_SECRET_KEY'] = "super-jwt-secret-key"              
     app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=1)         
+
+    # --- Настройка логирования ---
+    # Создаем обработчик, который пишет в файл app.log (макс 10КБ, 1 бэкап)
+    handler = RotatingFileHandler('app.log', maxBytes=10000, backupCount=1, encoding='utf-8')
+    handler.setLevel(logging.INFO)
+    formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
+    handler.setFormatter(formatter)
+    app.logger.addHandler(handler)
+    app.logger.setLevel(logging.INFO)
+    # ----------------------------
 
     # Базовая директория проекта
     basedir = os.path.abspath(os.path.dirname(__file__))
@@ -40,6 +52,7 @@ def create_app():
 
     return app
 
+# Загрузчик пользователя для Flask-Login
 @login_manager.user_loader
 def load_user(user_id):
     from app.models import User

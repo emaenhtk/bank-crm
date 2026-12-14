@@ -11,8 +11,10 @@
 <script>
     const token = localStorage.getItem('jwt_token');
     const headers = { 'Authorization': `Bearer ${token}` };
-    const currentUserRole = "{{ current_user.role }}";
+    const currentUserRole = "{{ current_user.role }}"; // Роль для проверки прав на клиенте
 
+
+    // Загрузка и отрисовка списка проектов
     async function loadProjects() {
         try {
             const response = await fetch('/api/projects', { headers: headers });
@@ -22,11 +24,13 @@
             const container = document.getElementById('projects-list');
             container.innerHTML = '';
 
+            // Если проектов нет — показываем заглушку
             if (projects.length === 0) {
                 container.innerHTML = '<p>Проектов пока нет.</p>';
                 return;
             }
 
+            // Отрисовка карточек
             projects.forEach(p => {
                 const card = document.createElement('div');
                 card.style.background = 'white';
@@ -52,6 +56,7 @@
         }
     }
 
+    // Удаление проекта (доступно только админу, защита на сервере)
     async function deleteProject(projectId) {
         if (!confirm('Вы уверены, что хотите удалить этот проект? Все задачи внутри него тоже удалятся.')) return;
         
@@ -72,6 +77,7 @@
         }
     }
 
+    // Запуск загрузки при открытии страницы
     loadProjects();
 </script>
 {% endblock %}

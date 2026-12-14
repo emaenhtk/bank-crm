@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, jsonify, redirect, url_for
+from flask import Blueprint, render_template, request, jsonify, redirect, url_for, current_app
 from flask_login import login_user, logout_user, current_user
 from app import db
 from app.models import User, Task, Project
@@ -7,8 +7,9 @@ from app.repositories.task_repository import TaskRepository
 from app.services.notifier import send_notification_background
 from app.services.ai_assistant import ask_ai, AIServiceError
 import jwt
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import wraps
+
 
 main_bp = Blueprint("main", __name__)
 JWT_SECRET = "super-jwt-secret-key" # Должен совпадать с app/__init__.py
@@ -65,12 +66,18 @@ def login():
         token = jwt.encode({
             'user_id': user.id,
             'role': user.role,
-            'exp': datetime.utcnow() + timedelta(hours=1)
+            'exp': datetime.now(timezone.utc) + timedelta(hours=1)
         }, JWT_SECRET, algorithm="HS256")
 
         login_user(user)
-        return jsonify({"token": token, "role": user.role}), 200
+        
+        # --- Запись в лог об успешном входе ---
+        current_app.logger.info(f"Успешный вход: {user.email} (Роль: {user.role})")
+        
+        return jsonify({"token": token, "role": user.role}), 200 
     
+    # --- Запись в лог о неудачной попытке ---
+    current_app.logger.warning(f"Неудачная попытка входа: {email}")
     return jsonify({"error": "Неверный логин или пароль"}), 401
 
 # --- API Задач ---
@@ -105,9 +112,11 @@ def get_tasks(current_user):
 @main_bp.route("/api/tasks", methods=["POST"])
 @token_required
 def create_task(current_user):
+    # Создание новой задачи
     data = request.get_json()
     title = data.get('title')
     status = data.get('status', 'todo')
+    # Определяем исполнителя: админ может выбрать любого, менеджер назначается сам
     assignee_id = data.get('assignee_id') if current_user.role == 'admin' else current_user.id
 
     if not title:
@@ -121,14 +130,17 @@ def create_task(current_user):
 @main_bp.route("/api/tasks/<int:task_id>", methods=["PUT"])
 @token_required
 def update_task_status(current_user, task_id):
+    # Обновление статуса задачи
     data = request.get_json()
     new_status = data.get('status')
-    
+
+    # Обновляем статус через репозеторий
     task = TaskRepository.update_status(task_id, new_status)
     
     if not task:
         return jsonify({"error": "Задача не найдена"}), 404
 
+    # Отправляем уведомление в фоновом режиме
     send_notification_background(f"Пользователь {current_user.email} изменил статус задачи '{task.title}' на {new_status}")
     return jsonify({"message": f"Статус изменен на {new_status}"}), 200
 
@@ -226,11 +238,15 @@ def chat(current_user):
 @main_bp.route("/api/projects", methods=["GET"])
 @token_required
 def get_projects(current_user):
+    # Получение списка проектов
+
+    # RBAC: фильтрация проектов в зависимости от роли
     if current_user.role == 'admin':
         projects = Project.query.all()
     else:
         projects = Project.query.filter_by(manager_id=current_user.id).all()
-        
+
+    # Формирует ответ, подставляя описание по умолчанию, если его нет    
     result = [{
         "id": p.id, 
         "title": p.title, 

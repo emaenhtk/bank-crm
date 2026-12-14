@@ -2,6 +2,7 @@
 {% block content %}
 <div class="page-container">
 
+    <!-- Шапка страницы с заголовком и кнопкой вызова ИИ -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
         <h1 class="page-title" style="margin-bottom: 0;">Задачи</h1>
         <button onclick="openAIChat()" style="background: #8b5cf6; color: white; border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; font-weight: 600;">
@@ -9,6 +10,7 @@
         </button>
     </div>
 
+    <!-- Панель кнопок создания (доступна только менеджерам и админам) -->
     {% if current_user.role in ['manager', 'admin'] %}
     <div class="action-panel">
         <button class="btn-create-project" onclick="document.getElementById('projectModal').style.display='flex'">Создать проект</button>
@@ -16,6 +18,7 @@
     </div>
     {% endif %}
 
+    <!-- Фильтр по сотрудникам (доступен только администратору) -->
     {% if current_user.role == 'admin' %}
     <div class="filter-panel">
         <span>Посмотреть задачи сотрудника:</span>
@@ -30,6 +33,7 @@
     </div>
     {% endif %}
 
+    <!-- Канбан-доска с тремя колонками -->
     <div class="kanban-board">
         <div class="kanban-column" id="todo">
             <h3 class="column-title">Не выполнены</h3>
@@ -45,6 +49,7 @@
         </div>
     </div>
 
+    <!-- Таблица со списком всех задач -->
     <div class="tasks-table-container">
         <h2 style="margin-bottom: 15px;">Список всех задач</h2>
         <table class="admin-table">
@@ -109,7 +114,7 @@
     </div>
 </div>
 
-<!-- Модальное окно ИИ -->
+<!-- Модальное окно ИИ-Ассистент -->
 <div id="aiModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
     <div style="background: white; padding: 20px; border-radius: 10px; width: 600px; max-width: 90%; height: 500px; display: flex; flex-direction: column; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px;">
@@ -127,6 +132,7 @@
 </div>
 
 <script>
+    // Получаем роль текущего пользователя для проверки прав на клиенте
     const currentUserRole = "{{ current_user.role }}";
     const isAdmin = currentUserRole === 'admin'; // <--- Проверка
     const token = localStorage.getItem('jwt_token');
@@ -136,7 +142,7 @@
     };
     let currentFilterId = null;
 
-    // Загрузка задач
+    // Загрузка задач с сервера
     async function loadTasks(assigneeId = null) {
         try {
             let url = '/api/tasks';
@@ -145,11 +151,13 @@
             const response = await fetch(url, { headers: headers });
             const tasks = await response.json();
             
+            // Проверка, что пришел массив (защита от ошибок)
             if (!Array.isArray(tasks)) {
                 console.error('Ошибка API:', tasks);
                 return; 
             }
 
+            // Очищаем колонки и таблицу перед новой отрисовкой
             document.querySelectorAll('.task-list').forEach(list => list.innerHTML = '');
             const tableBody = document.getElementById('tasks-table-body');
             if (tableBody) tableBody.innerHTML = '';
@@ -171,6 +179,7 @@
                     ${deleteBtnHtml}
                 `;
 
+                // Определяем, в какую колонку поместить карточку
                 let columnId = 'todo';
                 if (task.status === 'in-progress') columnId = 'in-progress';
                 if (task.status === 'done') columnId = 'done';
@@ -178,7 +187,7 @@
                 const column = document.querySelector(`#${columnId} .task-list`);
                 if (column) column.appendChild(card);
 
-                // Таблица (кнопка удаления тоже только для админа)
+                // Добавляем строку в таблицу (кнопка удаления тоже только для админа)
                 if (tableBody) {
                     const row = document.createElement('tr');
                     const tableDeleteBtn = isAdmin 
@@ -200,7 +209,7 @@
         }
     }
 
-    // Загрузка списка пользователей
+    // Загрузка списка пользователей для выпадающих меню
     async function loadUsers() {
         try {
             const usersResponse = await fetch('/api/users', { headers: headers });
@@ -215,6 +224,7 @@
                 }
             }
 
+            // Список менеджеров для проектов (только менеджеры и админ)
             const managersResponse = await fetch('/api/managers', { headers: headers });
             if (managersResponse.ok) {
                 const managers = await managersResponse.json();
@@ -231,11 +241,13 @@
         }
     }
 
+    // Фильтрация задач по выбраному сотруднику
     function filterTasksByUser(userId) {
         currentFilterId = userId;
         loadTasks(userId);
     }
 
+    // Создание новой задачи
     async function createTask() {
         const title = document.getElementById('taskTitle').value;
         const assigneeId = document.getElementById('taskAssignee').value || null;
@@ -256,6 +268,7 @@
         } catch (e) { console.error(e); }
     }
 
+    // Создание нового проекта
     async function createProject() {
         const title = document.getElementById('projectTitle').value;
         const description = document.getElementById('projectDescription').value;
@@ -283,6 +296,7 @@
         } catch (e) { console.error(e); }
     }
 
+    // Удаление задачи (доступно только админу, защита на сервере)
     async function deleteTask(taskId) {
         if (!confirm('Удалить задачу?')) return;
         try {
@@ -295,13 +309,16 @@
         } catch (e) { console.error(e); }
     }
 
+    // Инициализация при загрузке страницы
     document.addEventListener('DOMContentLoaded', () => {
         loadTasks();
         
+        // Подгружаем списки пользователей только для менеджеров и админов
         if (currentUserRole === 'manager' || currentUserRole === 'admin') {
             loadUsers(); 
         }
 
+        // --- Настройка Drag-and-Drop ---
         const columns = document.querySelectorAll('.kanban-column');
         columns.forEach(column => {
             column.addEventListener('dragover', (e) => {
@@ -314,13 +331,15 @@
                 column.classList.remove('drag-over');
                 const card = document.querySelector('.task-card.dragging');
                 if (!card) return;
-                
+
+                // Перемещаем карточку визуально 
                 column.querySelector('.task-list').appendChild(card);
                 card.classList.remove('dragging');
                 
                 const taskId = card.dataset.id;
                 const newStatus = column.id;
 
+                // Сохраняем новый статус на сервере
                 try {
                     await fetch(`/api/tasks/${taskId}`, {
                         method: 'PUT',
@@ -334,6 +353,7 @@
             });
         });
 
+        // Обработчики для самих карточек 
         document.addEventListener('dragstart', (e) => {
             if (e.target.classList.contains('task-card')) {
                 document.querySelectorAll('.task-card').forEach(c => c.classList.remove('dragging'));
@@ -346,7 +366,7 @@
         });
     });
 
-    // --- ЛОГИКА ИИ ---
+    // --- Логика ИИ-чата ---
     let chatHistory = [];
     function openAIChat() {
         document.getElementById('aiModal').style.display = 'flex';
